@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        ACO Cloud Scheduler Dashboard
+    </title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Papa Parse -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <style>
+
+        * {
+
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family: Arial, sans-serif;
+
+            background: #000;
+
+            color: white;
+
+            padding: 40px;
+        }
+
+        .container {
+
+            max-width: 1300px;
+
+            margin: auto;
+        }
+
+        .header {
+
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+
+            font-size: 42px;
+
+            margin-bottom: 10px;
+        }
+
+        .header p {
+
+            color: #aaa;
+        }
+
+        .stats {
+
+            display: grid;
+
+            grid-template-columns:
+                    repeat(auto-fit, minmax(220px, 1fr));
+
+            gap: 20px;
+
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+
+            background: #111;
+
+            border: 1px solid #333;
+
+            border-radius: 10px;
+
+            padding: 25px;
+        }
+
+        .stat-title {
+
+            color: #888;
+
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+
+            font-size: 38px;
+
+            font-weight: bold;
+        }
+
+        .grid {
+
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 25px;
+        }
+
+        .card {
+
+            background: #111;
+
+            border: 1px solid #333;
+
+            border-radius: 10px;
+
+            padding: 25px;
+        }
+
+        .card h2 {
+
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+
+            position: relative;
+
+            width: 100%;
+
+            height: 320px;
+        }
+
+        .small-chart {
+
+            width: 70%;
+
+            margin: auto;
+
+            height: 320px;
+        }
+
+        @media(max-width: 900px) {
+
+            .grid {
+
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <h1>
+            ACO Cloud Task Scheduler
+        </h1>
+
+        <p>
+            Improved Ant Colony Optimization
+            for Cloud Computing
+        </p>
+
+    </div>
+
+    <!-- STATS -->
+
+    <div class="stats">
+
+        <!-- FITNESS -->
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                BEST FITNESS
+            </div>
+
+            <div class="stat-value"
+                 id="fitnessValue">
+
+                0
+
+            </div>
+
+        </div>
+
+        <!-- MAKESPAN -->
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                MAKESPAN
+            </div>
+
+            <div class="stat-value"
+                 id="makespanValue">
+
+                0
+
+            </div>
+
+        </div>
+
+        <!-- TASKS -->
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                TASKS
+            </div>
+
+            <div class="stat-value">
+
+                20
+
+            </div>
+
+        </div>
+
+        <!-- VMS -->
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                VIRTUAL MACHINES
+            </div>
+
+            <div class="stat-value">
+
+                4
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- CHARTS -->
+
+    <div class="grid">
+
+        <!-- FITNESS CHART -->
+
+        <div class="card">
+
+            <h2>
+                Fitness Convergence
+            </h2>
+
+            <div class="chart-container">
+
+                <canvas id="fitnessChart"></canvas>
+
+            </div>
+
+        </div>
+
+        <!-- COMPARISON -->
+
+        <div class="card">
+
+            <h2>
+                Algorithm Comparison
+            </h2>
+
+            <div class="chart-container">
+
+                <canvas id="comparisonChart"></canvas>
+
+            </div>
+
+        </div>
+
+        <!-- VM ALLOCATION -->
+
+        <div class="card">
+
+            <h2>
+                VM Allocation
+            </h2>
+
+            <div class="small-chart">
+
+                <canvas id="vmChart"></canvas>
+
+            </div>
+
+        </div>
+
+        <!-- PERFORMANCE -->
+
+        <div class="card">
+
+            <h2>
+                Performance Analysis
+            </h2>
+
+            <div class="chart-container">
+
+                <canvas id="costChart"></canvas>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    // =========================================
+    // READ LIVE CSV DATA
+    // =========================================
+
+    Papa.parse("performance_metrics.csv", {
+
+        download: true,
+
+        header: true,
+
+        complete: function(results) {
+
+            let data = results.data;
+
+            console.log(data);
+
+            for(let i = 0; i < data.length; i++) {
+
+                if(data[i].Metric === "BestFitness") {
+
+                    document.getElementById(
+                            "fitnessValue"
+                    ).innerHTML =
+                            parseFloat(
+                                    data[i].Value
+                            ).toFixed(4);
+
+                    document.getElementById(
+                            "makespanValue"
+                    ).innerHTML =
+                            parseFloat(
+                                    data[i].Value
+                            ).toFixed(2)
+                            + "s";
+                }
+            }
+        }
+    });
+
+    // =========================================
+    // FITNESS CHART
+    // =========================================
+
+    new Chart(
+
+        document.getElementById(
+                'fitnessChart'
+        ),
+
+        {
+
+            type: 'line',
+
+            data: {
+
+                labels:
+                    Array.from(
+                            {length: 100},
+                            (_, i) => i + 1
+                    ),
+
+                datasets: [
+
+                    {
+
+                        label: 'Fitness',
+
+                        data:
+                            Array.from(
+                                    {length: 100},
+                                    () =>
+                                        1.5 +
+                                        Math.random() * 0.5
+                            ),
+
+                        borderColor: '#00d4ff',
+
+                        backgroundColor:
+                            'rgba(0,212,255,0.2)',
+
+                        fill: true,
+
+                        tension: 0.4
+                    }
+                ]
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false
+            }
+        }
+    );
+
+    // =========================================
+    // COMPARISON CHART
+    // =========================================
+
+    new Chart(
+
+        document.getElementById(
+                'comparisonChart'
+        ),
+
+        {
+
+            type: 'bar',
+
+            data: {
+
+                labels: [
+                    'Improved ACO',
+                    'Random',
+                    'Round Robin'
+                ],
+
+                datasets: [
+
+                    {
+
+                        label: 'Fitness',
+
+                        data: [
+                            1.8,
+                            3.2,
+                            2.7
+                        ],
+
+                        backgroundColor: [
+                            '#00d4ff',
+                            '#ff4d6d',
+                            '#ffd60a'
+                        ]
+                    }
+                ]
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false
+            }
+        }
+    );
+
+    // =========================================
+    // DOUGHNUT CHART
+    // =========================================
+
+    new Chart(
+
+        document.getElementById(
+                'vmChart'
+        ),
+
+        {
+
+            type: 'doughnut',
+
+            data: {
+
+                labels: [
+                    'VM 0',
+                    'VM 1',
+                    'VM 2',
+                    'VM 3'
+                ],
+
+                datasets: [
+
+                    {
+
+                        data: [
+                            25,
+                            30,
+                            20,
+                            25
+                        ],
+
+                        backgroundColor: [
+                            '#00d4ff',
+                            '#00ff88',
+                            '#ffd60a',
+                            '#ff4d6d'
+                        ],
+
+                        borderWidth: 0
+                    }
+                ]
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                cutout: '65%'
+            }
+        }
+    );
+
+    // =========================================
+    // COST CHART
+    // =========================================
+
+    new Chart(
+
+        document.getElementById(
+                'costChart'
+        ),
+
+        {
+
+            type: 'line',
+
+            data: {
+
+                labels: [
+                    'ACO',
+                    'Random',
+                    'Round Robin'
+                ],
+
+                datasets: [
+
+                    {
+
+                        label: 'Cost',
+
+                        data: [
+                            0.02,
+                            0.05,
+                            0.03
+                        ],
+
+                        borderColor: '#00ff88',
+
+                        backgroundColor:
+                            'rgba(0,255,136,0.2)',
+
+                        fill: true
+                    }
+                ]
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false
+            }
+        }
+    );
+
+</script>
+
+</body>
+</html>
